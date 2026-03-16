@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABC Reverse Logistics — Fix the Supply Chain</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0a0e1a;
+    --surface:  #111827;
+    --card:     #1a2235;
+    --border:   #2a3a55;
+    --accent:   #00e5ff;
+    --gold:     #ffc843;
+    --danger:   #ff4d6d;
+    --success:  #00e096;
+    --warn:     #ff9f43;
+    --text:     #e8edf5;
+    --muted:    #6b7a99;
+    --font-display: 'Syne', sans-serif;
+    --font-mono:    'JetBrains Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+  .header-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  header h1 span { color: var(--accent); }
+  header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 15px;
+    font-family: var(--font-mono);
+    max-width: 600px;
+  }
+
+  /* ── SCOREBOARD ── */
+  .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .score-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .score-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-accent, var(--border));
+    transition: background 0.4s;
+  }
+  .score-card.good::before  { background: var(--success); }
+  .score-card.warn::before  { background: var(--warn); }
+  .score-card.bad::before   { background: var(--danger); }
+  .score-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .score-value {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    transition: color 0.4s, transform 0.2s;
+  }
+  .score-value.good  { color: var(--success); }
+  .score-value.warn  { color: var(--warn); }
+  .score-value.bad   { color: var(--danger); }
+  .score-delta {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    margin-top: 4px;
+    color: var(--muted);
+    transition: color 0.4s;
+  }
+  .score-delta.pos { color: var(--success); }
+  .score-delta.neg { color: var(--danger); }
+
+  /* ── TARGET BAR ── */
+  .target-bar-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 40px;
+  }
+  .target-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .target-bar-label span:last-child { color: var(--accent); }
+  .bar-track {
+    height: 10px;
+    background: var(--surface);
+    border-radius: 99px;
+    overflow: visible;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(.4,0,.2,1), background 0.4s;
+    position: relative;
+  }
+  .bar-target-line {
+    position: absolute;
+    top: -6px;
+    width: 2px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .bar-target-line::after {
+    content: '2.2% target';
+    position: absolute;
+    top: -18px;
+    left: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* ── LAYOUT ── */
+  .game-layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ── LEVERS PANEL ── */
+  .levers-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .reset-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .lever {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+  .lever:last-child { border-bottom: none; }
+  .lever:hover { background: rgba(0,229,255,0.02); }
+
+  .lever-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+  }
+  .lever-name {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .lever-values {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-align: right;
+  }
+  .lever-current { color: var(--muted); font-size: 11px; }
+  .lever-val { font-size: 15px; font-weight: 600; }
+  .lever-val.at-target  { color: var(--success); }
+  .lever-val.mid        { color: var(--warn); }
+  .lever-val.at-current { color: var(--danger); }
+
+  .lever-desc {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+  }
+
+  .slider-wrap { position: relative; }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--surface);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.2);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 6px rgba(0,229,255,0.25);
+    transform: scale(1.1);
+  }
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .lever-saving {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--success);
+    margin-top: 8px;
+    height: 14px;
+    transition: opacity 0.3s;
+  }
+
+  /* ── SCENARIOS PANEL ── */
+  .scenarios-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .scenario-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .scenario-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--sc-color, transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .scenario-card:hover { border-color: var(--sc-color, var(--accent)); }
+  .scenario-card:hover::after { opacity: 0.04; }
+  .scenario-card.active {
+    border-color: var(--sc-color, var(--accent));
+    background: color-mix(in srgb, var(--sc-color, var(--accent)) 8%, var(--card));
+  }
+
+  .sc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .sc-name {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .sc-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    letter-spacing: 1px;
+  }
+  .sc-levers {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    line-height: 1.6;
+  }
+  .sc-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .sc-stat {
+    text-align: center;
+  }
+  .sc-stat-val {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .sc-stat-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ── VERDICT BANNER ── */
+  .verdict {
+    margin-top: 24px;
+    padding: 20px 24px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    transition: all 0.4s;
+    min-height: 80px;
+  }
+  .verdict.hit {
+    border-color: var(--success);
+    background: rgba(0,224,150,0.06);
+  }
+  .verdict.miss {
+    border-color: var(--warn);
+    background: rgba(255,159,67,0.06);
+  }
+  .verdict-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .verdict.hit .verdict-title { color: var(--success); }
+  .verdict.miss .verdict-title { color: var(--warn); }
+
+  /* ── LEVER IMPACT TABLE ── */
+  .impact-table {
+    margin-top: 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .impact-row {
+    display: grid;
+    grid-template-columns: 1fr 80px 80px;
+    padding: 10px 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+  }
+  .impact-row:last-child { border-bottom: none; }
+  .impact-row.header { color: var(--muted); letter-spacing: 1px; font-size: 10px; background: var(--surface); }
+  .impact-name { font-size: 11px; }
+  .impact-pp   { text-align: right; }
+  .impact-cr   { text-align: right; }
+  .impact-pp.pos  { color: var(--success); }
+  .impact-pp.zero { color: var(--muted); }
+  .impact-cr.pos  { color: var(--success); }
+  .impact-cr.zero { color: var(--muted); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.3); }
+    50%       { box-shadow: 0 0 0 8px rgba(0,229,255,0); }
+  }
+  .score-card.updated { animation: pulse-glow 0.6s ease; }
+
+  @keyframes count-up {
+    from { transform: translateY(4px); opacity: 0; }
+    to   { transform: translateY(0);   opacity: 1; }
+  }
+  .animate-in { animation: count-up 0.3s ease forwards; }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* mobile */
+  @media (max-width: 768px) {
+    .game-layout { grid-template-columns: 1fr; }
+    .scoreboard  { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-tag">ABC Consumer Products — Supply Chain Simulation</div>
+    <h1>Fix the <span>Reverse Logistics</span><br>Crisis</h1>
+    <p>// Move the levers. Watch the return rate fall. Recover EBIT. Hit the 2.2% target.</p>
+  </header>
+
+  <!-- SCOREBOARD -->
+  <div class="scoreboard">
+    <div class="score-card bad" id="card-rr">
+      <div class="score-label">Return Rate</div>
+      <div class="score-value bad" id="val-rr">3.40%</div>
+      <div class="score-delta" id="delta-rr">baseline</div>
+    </div>
+    <div class="score-card bad" id="card-pp">
+      <div class="score-label">Reduction</div>
+      <div class="score-value bad" id="val-pp">0.00 pp</div>
+      <div class="score-delta" id="delta-pp">no change yet</div>
+    </div>
+    <div class="score-card bad" id="card-cr">
+      <div class="score-label">EBIT Recapture</div>
+      <div class="score-value bad" id="val-cr">₹0 cr</div>
+      <div class="score-delta" id="delta-cr">target ₹111–148 cr</div>
+    </div>
+    <div class="score-card bad" id="card-bps">
+      <div class="score-label">Recapture (bps)</div>
+      <div class="score-value bad" id="val-bps">0.0 bps</div>
+      <div class="score-delta" id="delta-bps">target 60–80 bps</div>
+    </div>
+  </div>
+
+  <!-- TARGET BAR -->
+  <div class="target-bar-wrap">
+    <div class="target-bar-label">
+      <span>Return Rate Progress</span>
+      <span id="bar-label">3.40% → target ≤2.2%</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="bar-fill" style="width:100%;background:var(--danger);"></div>
+      <!-- target line at 2.2/4.5 = 48.9% from left, but we map 4.5→0% as 0→100% -->
+      <!-- target line position: (4.5-2.2)/(4.5-0)*100 = won't work, use (rr-min)/(max-min) -->
+      <!-- bar maps 4.5% = 100% wide, 0% = 0% wide. target 2.2 = 2.2/4.5*100=48.9% -->
+      <div class="bar-target-line" style="left:48.9%;"></div>
+    </div>
+  </div>
+
+  <!-- MAIN LAYOUT -->
+  <div class="game-layout">
+
+    <!-- LEFT: LEVERS -->
+    <div>
+      <div class="levers-panel">
+        <div class="panel-header">
+          <div class="panel-title">Operational Levers</div>
+          <button class="reset-btn" onclick="resetAll()">↺ Reset</button>
+        </div>
+
+        <!-- lever template rendered by JS -->
+        <div id="levers-container"></div>
+      </div>
+
+      <!-- IMPACT TABLE -->
+      <div class="impact-table">
+        <div class="impact-row header">
+          <div>Lever</div>
+          <div class="impact-pp" style="text-align:right">RR change</div>
+          <div class="impact-cr" style="text-align:right">₹ crore</div>
+        </div>
+        <div id="impact-rows"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: SCENARIOS + VERDICT -->
+    <div class="scenarios-panel">
+
+      <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Quick Scenarios</div>
+
+      <div class="scenario-card" id="sc-baseline" style="--sc-color:#6b7a99" onclick="applyScenario('baseline')">
+        <div class="sc-header">
+          <div class="sc-name">Baseline</div>
+          <div class="sc-badge" style="background:rgba(107,122,153,0.15);color:#6b7a99;">CURRENT</div>
+        </div>
+        <div class="sc-levers">No interventions — ABC today</div>
+        <div class="sc-stats">
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#ff4d6d">3.40%</div><div class="sc-stat-label">RR</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#6b7a99">₹0</div><div class="sc-stat-label">Saved</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#ff4d6d">❌</div><div class="sc-stat-label">Target</div></div>
+        </div>
+      </div>
+
+      <div class="scenario-card" id="sc-s1" style="--sc-color:#00e096" onclick="applyScenario('s1')">
+        <div class="sc-header">
+          <div class="sc-name">S1 — Quick Wins</div>
+          <div class="sc-badge" style="background:rgba(0,224,150,0.12);color:#00e096;">90 DAYS</div>
+        </div>
+        <div class="sc-levers">Backhaul 55→75% · Credit SLA 12.5→5d<br>No capex. Process + TMS config only.</div>
+        <div class="sc-stats">
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#00e096">2.54%</div><div class="sc-stat-label">RR</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#00e096">₹53cr</div><div class="sc-stat-label">Saved</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#ff4d6d">❌</div><div class="sc-stat-label">Target</div></div>
+        </div>
+      </div>
+
+      <div class="scenario-card" id="sc-s2" style="--sc-color:#ffc843" onclick="applyScenario('s2')">
+        <div class="sc-header">
+          <div class="sc-name">S2 — Monsoon Fix</div>
+          <div class="sc-badge" style="background:rgba(255,200,67,0.12);color:#ffc843;">SEASONAL</div>
+        </div>
+        <div class="sc-levers">Transit damage 0.57→0.20%<br>Packaging capex. Pre-monsoon window.</div>
+        <div class="sc-stats">
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#ffc843">2.83%</div><div class="sc-stat-label">RR</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#ffc843">₹35cr</div><div class="sc-stat-label">Saved</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#ff4d6d">❌</div><div class="sc-stat-label">Target</div></div>
+        </div>
+      </div>
+
+      <div class="scenario-card" id="sc-s3" style="--sc-color:#b794f4" onclick="applyScenario('s3')">
+        <div class="sc-header">
+          <div class="sc-name">S3 — Ops Discipline</div>
+          <div class="sc-badge" style="background:rgba(183,148,244,0.12);color:#b794f4;">PROCESS</div>
+        </div>
+        <div class="sc-levers">Rev cycle 23→10d · Override 15→5%<br>DMS policy gates. No capex.</div>
+        <div class="sc-stats">
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#b794f4">2.79%</div><div class="sc-stat-label">RR</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#b794f4">₹37cr</div><div class="sc-stat-label">Saved</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#ff4d6d">❌</div><div class="sc-stat-label">Target</div></div>
+        </div>
+      </div>
+
+      <div class="scenario-card" id="sc-s4" style="--sc-color:#00e5ff" onclick="applyScenario('s4')">
+        <div class="sc-header">
+          <div class="sc-name">S4 — Full Intervention</div>
+          <div class="sc-badge" style="background:rgba(0,229,255,0.12);color:#00e5ff;">12–18 MONTHS</div>
+        </div>
+        <div class="sc-levers">All 5 levers at target<br>Board-level programme.</div>
+        <div class="sc-stats">
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#00e5ff">1.36%</div><div class="sc-stat-label">RR</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#00e5ff">₹126cr</div><div class="sc-stat-label">Saved</div></div>
+          <div class="sc-stat"><div class="sc-stat-val" style="color:#00e096">✅</div><div class="sc-stat-label">Target</div></div>
+        </div>
+      </div>
+
+      <!-- VERDICT -->
+      <div class="verdict miss" id="verdict">
+        <div class="verdict-title" id="verdict-title">⚡ Move the levers</div>
+        <div id="verdict-body">Drag the sliders on the left to simulate interventions, or click a scenario above to apply preset lever combinations.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const BASELINE_RR  = 3.40;
+const COST_PER_PP  = 61.5;
+const CURRENT_EBIT = 2287;
+const REVENUE      = 18500;
+
+const COEFFS = {
+  transit:  1.5534,
+  backhaul: -0.0226,
+  cycle:    0.0340,
+  credit:   0.0548,
+  override: 0.0165,
+};
+
+const LEVERS = [
+  {
+    id: 'transit',
+    name: 'Transit Damage %',
+    desc: 'Monsoon lane packaging standard — IP-rated shrink/liners',
+    current: 0.57, target: 0.20,
+    min: 0.20, max: 0.57, step: 0.01,
+    unit: '%', invert: true,
+  },
+  {
+    id: 'backhaul',
+    name: 'Backhaul Utilization %',
+    desc: 'TMS backhaul mandate — reverse pickups on returning routes',
+    current: 55, target: 75,
+    min: 55, max: 75, step: 0.5,
+    unit: '%', invert: false,
+  },
+  {
+    id: 'cycle',
+    name: 'Reverse Cycle Days',
+    desc: 'Return bay de-bottleneck — return slotting + weekend triage',
+    current: 23, target: 10,
+    min: 10, max: 23, step: 0.5,
+    unit: 'd', invert: true,
+  },
+  {
+    id: 'credit',
+    name: 'Credit SLA Days',
+    desc: 'Auto-credit on inspection closure — eliminate manual approvals',
+    current: 12.5, target: 5,
+    min: 5, max: 12.5, step: 0.5,
+    unit: 'd', invert: true,
+  },
+  {
+    id: 'override',
+    name: 'Allocation Override %',
+    desc: 'DMS policy gates — block end-of-month allocation overrides',
+    current: 15, target: 5,
+    min: 5, max: 15, step: 0.5,
+    unit: '%', invert: true,
+  },
+];
+
+const SCENARIOS = {
+  baseline: { transit:0.57, backhaul:55,   cycle:23,   credit:12.5, override:15   },
+  s1:       { transit:0.57, backhaul:75,   cycle:23,   credit:5,    override:15   },
+  s2:       { transit:0.20, backhaul:55,   cycle:23,   credit:12.5, override:15   },
+  s3:       { transit:0.57, backhaul:55,   cycle:10,   credit:12.5, override:5    },
+  s4:       { transit:0.20, backhaul:75,   cycle:10,   credit:5,    override:5    },
+};
+
+// current slider state
+let state = { transit:0.57, backhaul:55, cycle:23, credit:12.5, override:15 };
+
+// ── RENDER LEVERS ─────────────────────────────────────────────────────────────
+function renderLevers() {
+  const container = document.getElementById('levers-container');
+  container.innerHTML = '';
+  LEVERS.forEach(lev => {
+    const progress = lev.invert
+      ? (lev.current - state[lev.id]) / (lev.current - lev.target)
+      : (state[lev.id] - lev.current) / (lev.target - lev.current);
+    const pct = Math.max(0, Math.min(1, progress));
+    const valClass = pct < 0.01 ? 'at-current' : pct > 0.99 ? 'at-target' : 'mid';
+
+    const div = document.createElement('div');
+    div.className = 'lever';
+    div.innerHTML = `
+      <div class="lever-top">
+        <div>
+          <div class="lever-name">${lev.name}</div>
+          <div class="lever-desc">${lev.desc}</div>
+        </div>
+        <div class="lever-values">
+          <div class="lever-current">current: ${lev.current}${lev.unit} → target: ${lev.target}${lev.unit}</div>
+          <div class="lever-val ${valClass}">${state[lev.id].toFixed(lev.step < 1 ? 1 : 0)}${lev.unit}</div>
+        </div>
+      </div>
+      <div class="slider-wrap">
+        <input type="range"
+          id="slider-${lev.id}"
+          min="${lev.min}" max="${lev.max}" step="${lev.step}"
+          value="${state[lev.id]}"
+          oninput="onSlider('${lev.id}', this.value)"
+        />
+        <div class="slider-labels">
+          <span>${lev.invert ? 'Target: '+lev.target+lev.unit : 'Current: '+lev.current+lev.unit}</span>
+          <span>${lev.invert ? 'Current: '+lev.current+lev.unit : 'Target: '+lev.target+lev.unit}</span>
+        </div>
+      </div>
+      <div class="lever-saving" id="saving-${lev.id}"></div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ── COMPUTE ───────────────────────────────────────────────────────────────────
+function compute() {
+  let rr = BASELINE_RR;
+  const effects = {};
+  LEVERS.forEach(lev => {
+    const effect = COEFFS[lev.id] * (state[lev.id] - lev.current);
+    effects[lev.id] = effect;
+    rr += effect;
+  });
+  const pp     = BASELINE_RR - rr;
+  const saving = pp * COST_PER_PP;
+  const ebit   = CURRENT_EBIT + saving;
+  const bps    = saving / REVENUE * 10000;
+  return { rr, pp, saving, ebit, bps, effects };
+}
+
+// ── UPDATE UI ─────────────────────────────────────────────────────────────────
+function updateUI() {
+  const { rr, pp, saving, ebit, bps, effects } = compute();
+
+  // scoreboard
+  const rrEl  = document.getElementById('val-rr');
+  const ppEl  = document.getElementById('val-pp');
+  const crEl  = document.getElementById('val-cr');
+  const bpsEl = document.getElementById('val-bps');
+
+  rrEl.textContent  = rr.toFixed(2) + '%';
+  ppEl.textContent  = pp.toFixed(2) + ' pp';
+  crEl.textContent  = '₹' + saving.toFixed(0) + ' cr';
+  bpsEl.textContent = bps.toFixed(1) + ' bps';
+
+  // colours
+  const rrClass  = rr <= 2.2 ? 'good' : rr <= 2.8 ? 'warn' : 'bad';
+  const ppClass  = pp >= 1.5 ? 'good' : pp >= 0.5 ? 'warn' : 'bad';
+  const crClass  = saving >= 111 ? 'good' : saving >= 50 ? 'warn' : 'bad';
+  const bpsClass = bps >= 60 ? 'good' : bps >= 28 ? 'warn' : 'bad';
+
+  setCardClass('card-rr',  rrClass,  'val-rr');
+  setCardClass('card-pp',  ppClass,  'val-pp');
+  setCardClass('card-cr',  crClass,  'val-cr');
+  setCardClass('card-bps', bpsClass, 'val-bps');
+
+  document.getElementById('delta-rr').textContent  = pp > 0 ? `↓ ${pp.toFixed(2)} pp from baseline` : 'baseline — no change';
+  document.getElementById('delta-pp').textContent  = pp > 0 ? `saving ${saving.toFixed(0)} cr` : 'move a lever';
+  document.getElementById('delta-cr').textContent  = `EBIT: ₹${ebit.toFixed(0)} cr`;
+  document.getElementById('delta-bps').textContent = bps >= 60 ? '✅ in target range' : `need ${(60-bps).toFixed(1)} more bps`;
+
+  // progress bar — maps rr from 4.5 (full) to 0 (empty), width% = rr/4.5*100
+  const barPct   = Math.min(100, rr / 4.5 * 100);
+  const barColor = rr <= 2.2 ? 'var(--success)' : rr <= 2.8 ? 'var(--warn)' : 'var(--danger)';
+  const bar      = document.getElementById('bar-fill');
+  bar.style.width     = barPct + '%';
+  bar.style.background = barColor;
+  document.getElementById('bar-label').textContent = rr.toFixed(2) + '% → target ≤2.2%';
+
+  // lever savings
+  LEVERS.forEach(lev => {
+    const el  = document.getElementById('saving-' + lev.id);
+    if (!el) return;
+    const eff = effects[lev.id];
+    const sav = -eff * COST_PER_PP;
+    if (Math.abs(sav) > 0.1) {
+      el.textContent = `→ saving ₹${sav.toFixed(1)} cr  (${(-eff).toFixed(3)} pp)`;
+      el.style.opacity = '1';
+    } else {
+      el.textContent = '';
+      el.style.opacity = '0';
+    }
+  });
+
+  // impact table
+  const impactEl = document.getElementById('impact-rows');
+  impactEl.innerHTML = '';
+  LEVERS.forEach(lev => {
+    const eff = effects[lev.id];
+    const sav = -eff * COST_PER_PP;
+    const ppVal  = (-eff).toFixed(3);
+    const crVal  = sav.toFixed(1);
+    const ppCls  = sav > 0.1 ? 'pos' : 'zero';
+    const crCls  = sav > 0.1 ? 'pos' : 'zero';
+    const row = document.createElement('div');
+    row.className = 'impact-row';
+    row.innerHTML = `
+      <div class="impact-name">${lev.name.replace(' %','').replace(' Days','')}</div>
+      <div class="impact-pp ${ppCls}">${sav > 0.01 ? '−'+ppVal+' pp' : '—'}</div>
+      <div class="impact-cr ${crCls}">${sav > 0.01 ? '₹'+crVal : '—'}</div>
+    `;
+    impactEl.appendChild(row);
+  });
+
+  // verdict
+  const verdict = document.getElementById('verdict');
+  const vtitle  = document.getElementById('verdict-title');
+  const vbody   = document.getElementById('verdict-body');
+
+  if (rr <= 2.2) {
+    verdict.className = 'verdict hit';
+    vtitle.textContent = '🎯 Target achieved!';
+    vbody.textContent  = `Return rate at ${rr.toFixed(2)}% — below the 2.2% target. EBIT recapture of ₹${saving.toFixed(0)} cr (${bps.toFixed(1)} bps). This is the S4 full-intervention outcome.`;
+  } else if (pp >= 0.5) {
+    verdict.className = 'verdict miss';
+    vtitle.textContent = '📈 Making progress';
+    vbody.textContent  = `Return rate at ${rr.toFixed(2)}% — need ${(rr - 2.2).toFixed(2)} pp more reduction. Currently saving ₹${saving.toFixed(0)} cr. Keep pulling levers.`;
+  } else {
+    verdict.className = 'verdict miss';
+    vtitle.textContent = '⚡ Move the levers';
+    vbody.textContent  = 'Drag the sliders to simulate interventions, or click a scenario card to apply preset combinations.';
+  }
+}
+
+function setCardClass(cardId, cls, valId) {
+  const card = document.getElementById(cardId);
+  const val  = document.getElementById(valId);
+  card.className = 'score-card ' + cls;
+  val.className  = 'score-value ' + cls;
+}
+
+// ── EVENTS ────────────────────────────────────────────────────────────────────
+function onSlider(id, value) {
+  state[id] = parseFloat(value);
+  // update the val display inline
+  const lev    = LEVERS.find(l => l.id === id);
+  const valEls = document.querySelectorAll('.lever-val');
+  // re-render lever values without full re-render
+  const valEl = document.querySelector(`#slider-${id}`)?.closest('.lever')?.querySelector('.lever-val');
+  if (valEl) {
+    const progress = lev.invert
+      ? (lev.current - state[id]) / (lev.current - lev.target)
+      : (state[id] - lev.current) / (lev.target - lev.current);
+    const pct      = Math.max(0, Math.min(1, progress));
+    valEl.className = 'lever-val ' + (pct < 0.01 ? 'at-current' : pct > 0.99 ? 'at-target' : 'mid');
+    valEl.textContent = parseFloat(value).toFixed(lev.step < 1 ? 1 : 0) + lev.unit;
+  }
+  // clear active scenario highlight
+  document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('active'));
+  updateUI();
+}
+
+function applyScenario(key) {
+  const sc = SCENARIOS[key];
+  Object.assign(state, sc);
+  // update all sliders
+  LEVERS.forEach(lev => {
+    const slider = document.getElementById('slider-' + lev.id);
+    if (slider) slider.value = state[lev.id];
+  });
+  renderLevers();
+  updateUI();
+  // highlight active scenario card
+  document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('sc-' + key)?.classList.add('active');
+}
+
+function resetAll() {
+  applyScenario('baseline');
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+renderLevers();
+updateUI();
+</script>
+</body>
+</html>
