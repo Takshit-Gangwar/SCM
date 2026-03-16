@@ -209,11 +209,11 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15);box-shadow:0
 const BRR=3.40,CPP=61.5,EBIT=2287,REV=18500;
 const CF={transit:1.5534,backhaul:-0.0226,cycle:0.034,credit:0.0548,override:0.0165};
 const LV=[
-  {id:'transit', name:'Transit Damage %',      desc:' ideal ≤0.20%, current 0.45–0.70%',   c:0.57,t:0.20,mn:0.20,mx:0.57,st:0.01,u:'%',inv:true},
-  {id:'backhaul',name:'Backhaul Utilization %', desc:' ideal ≥75%, current 52–58%',          c:55,  t:75,  mn:55,  mx:75,  st:0.5, u:'%',inv:false},
-  {id:'cycle',   name:'Reverse Cycle Days',     desc:' ideal ≤10 days, current 20–26',     c:23,  t:10,  mn:10,  mx:23,  st:0.5, u:'d', inv:true},
-  {id:'credit',  name:'Credit SLA Days',        desc:' ideal ≤5 days, current 10–15',      c:12.5,t:5,   mn:5,   mx:12.5,st:0.5, u:'d', inv:true},
-  {id:'override',name:'Allocation Override %',  desc:' ideal ≤5%, current 12–18%',           c:15,  t:5,   mn:5,   mx:15,  st:0.5, u:'%', inv:true},
+  {id:'transit', name:'Transit Damage %',      desc:'Case §5 — ideal ≤0.20%, current 0.45–0.70%',   c:0.57,t:0.20,mn:0.20,mx:0.57,st:0.01,u:'%',inv:true},
+  {id:'backhaul',name:'Backhaul Utilization %', desc:'Case §5 — ideal ≥75%, current 52–58%',          c:55,  t:75,  mn:55,  mx:75,  st:0.5, u:'%',inv:false},
+  {id:'cycle',   name:'Reverse Cycle Days',     desc:'Case §5&6 — ideal ≤10 days, current 20–26',     c:23,  t:10,  mn:10,  mx:23,  st:0.5, u:'d', inv:true},
+  {id:'credit',  name:'Credit SLA Days',        desc:'Case §5&6 — ideal ≤5 days, current 10–15',      c:12.5,t:5,   mn:5,   mx:12.5,st:0.5, u:'d', inv:true},
+  {id:'override',name:'Allocation Override %',  desc:'Case §5 — ideal ≤5%, current 12–18%',           c:15,  t:5,   mn:5,   mx:15,  st:0.5, u:'%', inv:true},
 ];
 const SC={
   baseline:{transit:0.57,backhaul:55,cycle:23,credit:12.5,override:15},
@@ -332,5 +332,27 @@ function apply(k){
 function resetAll(){apply('baseline');}
 rl();ui();
 </script>
+
+<!-- FOOTER -->
+<footer style="margin-top:60px;padding:36px 32px 48px;border-top:1px solid var(--border-md);max-width:1140px;margin-left:auto;margin-right:auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:32px">
+    <div>
+      <div style="font-family:var(--fs);font-size:16px;font-weight:600;color:var(--accent);letter-spacing:.5px;margin-bottom:6px">IIM Sirmaur</div>
+      <div style="font-family:var(--fm);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--ink-3)">Made for Supply Chain Management Final Project</div>
+    </div>
+    <div style="display:flex;gap:48px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Takshit Gangwar</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25213</span></div>
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Rohan Kulkarni</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBATTHM25029</span></div>
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Narvekar Nishant Yatin</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25236</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Kanishka Lamba</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25199</span></div>
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Swareena Swaroop</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25212</span></div>
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Akshita Kothari</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25190</span></div>
+      </div>
+    </div>
+  </div>
+</footer>
 </body>
 </html>
