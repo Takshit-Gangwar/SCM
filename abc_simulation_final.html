@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABC Consumer Products — Reverse Logistics Simulation</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f0;--surface:#fff;--card:#fff;--border:#e2ddd6;--border-md:#ccc7be;
+  --ink:#1a1916;--ink-2:#4a4740;--ink-3:#8a8680;
+  --accent:#1a3a2a;--accent-lt:#e8f0eb;
+  --red:#c0392b;--red-lt:#fdf0ee;
+  --amber:#b7621a;--amber-lt:#fdf3e8;
+  --green:#1a6b3a;--green-lt:#e8f5ed;
+  --blue:#1a3060;--blue-lt:#eaeff8;
+  --fs:'Playfair Display',Georgia,serif;
+  --fn:'DM Sans',sans-serif;
+  --fm:'DM Mono',monospace;
+  --r:8px;--sh:0 1px 3px rgba(0,0,0,.06),0 4px 12px rgba(0,0,0,.04);
+  --sh2:0 2px 8px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06)
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--fn);font-size:14px;line-height:1.6;min-height:100vh}
+.wrap{max-width:1140px;margin:0 auto;padding:0 32px 80px}
+header{padding:48px 0 32px;border-bottom:1px solid var(--border-md);margin-bottom:36px;display:flex;justify-content:space-between;align-items:flex-end}
+.h-eye{font-family:var(--fm);font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.h-eye::before{content:'';display:inline-block;width:20px;height:1px;background:var(--ink-3)}
+header h1{font-family:var(--fs);font-size:clamp(24px,4vw,38px);font-weight:600;line-height:1.15;letter-spacing:-.5px}
+header h1 em{font-style:italic;color:var(--accent)}
+.h-r{text-align:right;font-family:var(--fm);font-size:11px;color:var(--ink-3);line-height:1.8;padding-bottom:4px}
+.h-r strong{color:var(--ink-2);font-size:12px;display:block;margin-bottom:2px}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:28px;box-shadow:var(--sh)}
+.kpi{background:var(--surface);padding:18px 22px;transition:background .3s}
+.kpi.s-bad{background:var(--red-lt)}.kpi.s-warn{background:var(--amber-lt)}.kpi.s-good{background:var(--green-lt)}
+.kpi-lbl{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-3);margin-bottom:5px}
+.kpi-val{font-family:var(--fs);font-size:26px;font-weight:600;letter-spacing:-.5px;line-height:1;transition:color .3s}
+.kpi-val.s-bad{color:var(--red)}.kpi-val.s-warn{color:var(--amber)}.kpi-val.s-good{color:var(--green)}
+.kpi-sub{font-family:var(--fm);font-size:11px;color:var(--ink-3);margin-top:3px;transition:color .3s}
+.kpi-sub.s-good{color:var(--green)}.kpi-sub.s-bad{color:var(--red)}
+.prog-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 22px;margin-bottom:28px;box-shadow:var(--sh)}
+.prog-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.prog-title{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-2)}
+.prog-val{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.bar-track{height:8px;background:var(--bg);border-radius:99px;position:relative;border:1px solid var(--border)}
+.bar-fill{height:100%;border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1),background .4s}
+.bar-tgt{position:absolute;top:-5px;width:2px;height:18px;background:var(--accent);border-radius:1px}
+.bar-tgt-lbl{position:absolute;top:-20px;left:6px;font-family:var(--fm);font-size:10px;color:var(--accent);white-space:nowrap;font-weight:500}
+.layout{display:grid;grid-template-columns:1fr 355px;gap:22px;align-items:start}
+.lp{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.lp-hd{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg)}
+.lp-title{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--ink-2)}
+.reset-btn{font-family:var(--fm);font-size:11px;color:var(--ink-3);background:var(--surface);border:1px solid var(--border-md);border-radius:4px;padding:5px 12px;cursor:pointer;transition:all .15s;letter-spacing:.5px}
+.reset-btn:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-lt)}
+.lever{padding:18px 22px;border-bottom:1px solid var(--border)}
+.lever:last-child{border-bottom:none}
+.lev-r1{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px}
+.lev-name{font-weight:600;font-size:13px}
+.lev-rdg{font-family:var(--fm);font-size:13px;font-weight:500;transition:color .3s}
+.lev-rdg.at-t{color:var(--green)}.lev-rdg.mid{color:var(--amber)}.lev-rdg.at-c{color:var(--red)}
+.lev-meta{font-family:var(--fm);font-size:10px;color:var(--ink-3);margin-bottom:10px;letter-spacing:.3px}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:var(--bg);border-radius:99px;outline:none;cursor:pointer;border:1px solid var(--border)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--surface);box-shadow:0 0 0 2px var(--accent),0 2px 4px rgba(0,0,0,.15);transition:transform .15s,box-shadow .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15);box-shadow:0 0 0 3px var(--accent),0 2px 8px rgba(0,0,0,.2)}
+.sl-ends{display:flex;justify-content:space-between;font-family:var(--fm);font-size:10px;color:var(--ink-3);margin-top:5px}
+.lev-impact{font-family:var(--fm);font-size:11px;color:var(--green);margin-top:7px;min-height:15px;font-weight:500}
+.rc{display:flex;flex-direction:column;gap:14px}
+.sc-hd{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--ink-3);padding-bottom:8px;border-bottom:1px solid var(--border)}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 17px;cursor:pointer;transition:all .2s;box-shadow:var(--sh)}
+.sc:hover{box-shadow:var(--sh2);transform:translateY(-1px)}
+.sc.active{border-color:var(--accent);background:var(--accent-lt)}
+.sc.active .sc-name{color:var(--accent)}
+.sc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.sc-name{font-weight:600;font-size:13px}
+.sc-tag{font-family:var(--fm);font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:99px;font-weight:500}
+.t-now{background:#e8f5ed;color:var(--green)}.t-sea{background:var(--amber-lt);color:var(--amber)}
+.t-pro{background:var(--blue-lt);color:var(--blue)}.t-brd{background:#f0eaf8;color:#5b3b8c}.t-bas{background:var(--bg);color:var(--ink-3)}
+.sc-desc{font-family:var(--fm);font-size:10px;color:var(--ink-3);margin-bottom:9px;line-height:1.6}
+.sc-m{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sc-mv{font-family:var(--fs);font-size:14px;font-weight:600;line-height:1.2;text-align:center}
+.sc-ml{font-family:var(--fm);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-3);text-align:center}
+.verdict{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--border-md);border-radius:var(--r);padding:14px 17px;box-shadow:var(--sh);transition:border-color .4s,background .4s}
+.verdict.hit{border-left-color:var(--green);background:var(--green-lt)}
+.verdict.miss{border-left-color:var(--amber)}
+.vt{font-weight:600;font-size:13px;margin-bottom:3px;transition:color .3s}
+.verdict.hit .vt{color:var(--green)}.verdict.miss .vt{color:var(--amber)}
+.vb{font-size:12px;color:var(--ink-2);line-height:1.6}
+.imp-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-top:14px}
+.imp-hd{background:var(--bg);padding:9px 20px;display:grid;grid-template-columns:1fr 76px 76px;font-family:var(--fm);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-3);border-bottom:1px solid var(--border)}
+.imp-hd span:not(:first-child){text-align:right}
+.imp-row{display:grid;grid-template-columns:1fr 76px 76px;padding:8px 20px;border-bottom:1px solid var(--border);font-size:12px;align-items:center;transition:background .2s}
+.imp-row:last-child{border-bottom:none}
+.imp-row:hover{background:var(--bg)}
+.imp-lbl{font-size:12px;color:var(--ink-2)}
+.imp-pp,.imp-cr{text-align:right;font-family:var(--fm);font-size:11px}
+.imp-cr{font-weight:500}
+.imp-pp.on{color:var(--green)}.imp-pp.off{color:var(--ink-3)}
+.imp-cr.on{color:var(--green)}.imp-cr.off{color:var(--ink-3)}
+.imp-tot{display:grid;grid-template-columns:1fr 76px 76px;padding:9px 20px;background:var(--accent-lt);border-top:1px solid var(--border-md);font-weight:600;font-size:12px}
+.imp-tot span:not(:first-child){text-align:right;font-family:var(--fm);color:var(--green)}
+.imp-tot .tl{color:var(--accent);font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+@keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.kpi{animation:fu .4s ease both}
+.kpi:nth-child(1){animation-delay:.05s}.kpi:nth-child(2){animation-delay:.1s}.kpi:nth-child(3){animation-delay:.15s}.kpi:nth-child(4){animation-delay:.2s}
+.sc{animation:fu .35s ease both}
+.sc:nth-child(2){animation-delay:.05s}.sc:nth-child(3){animation-delay:.1s}.sc:nth-child(4){animation-delay:.15s}.sc:nth-child(5){animation-delay:.2s}.sc:nth-child(6){animation-delay:.25s}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.kpi-strip{grid-template-columns:repeat(2,1fr)}header{flex-direction:column;align-items:flex-start;gap:16px}.h-r{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="h-eye">Grant Thornton Advisory · FY2024 Analysis</div>
+    <h1>Reverse Logistics<br><em>Cost Recovery Simulation</em></h1>
+  </div>
+  <div class="h-r">
+    <strong>ABC Consumer Products</strong>
+    OLS Regression · n = 36,500 · R² = 0.383<br>
+    Baseline return rate: 3.40% · EBIT: ₹2,287 cr<br>
+    Target: ≤2.2% · Recapture: 60–80 bps
+  </div>
+</header>
+
+<div class="kpi-strip">
+  <div class="kpi s-bad" id="kpi-rr"><div class="kpi-lbl">Return Rate</div><div class="kpi-val s-bad" id="val-rr">3.40%</div><div class="kpi-sub" id="sub-rr">Target ≤ 2.2%</div></div>
+  <div class="kpi s-bad" id="kpi-pp"><div class="kpi-lbl">Rate Reduction</div><div class="kpi-val s-bad" id="val-pp">0.00 pp</div><div class="kpi-sub" id="sub-pp">No change yet</div></div>
+  <div class="kpi s-bad" id="kpi-cr"><div class="kpi-lbl">EBIT Recapture</div><div class="kpi-val s-bad" id="val-cr">₹0 cr</div><div class="kpi-sub" id="sub-cr">Target ₹111–148 cr</div></div>
+  <div class="kpi s-bad" id="kpi-bps"><div class="kpi-lbl">Recapture (bps)</div><div class="kpi-val s-bad" id="val-bps">0.0</div><div class="kpi-sub" id="sub-bps">Target 60–80 bps</div></div>
+</div>
+
+<div class="prog-wrap">
+  <div class="prog-hd"><div class="prog-title">Return Rate vs 2.2% Recovery Target</div><div class="prog-val" id="prog-val">3.40% current</div></div>
+  <div class="bar-track">
+    <div class="bar-fill" id="bar-fill" style="width:75.6%;background:var(--red)"></div>
+    <div class="bar-tgt" style="left:48.9%"><span class="bar-tgt-lbl">2.2% target</span></div>
+  </div>
+</div>
+
+<div class="layout">
+  <div>
+    <div class="lp">
+      <div class="lp-hd"><div class="lp-title">Intervention Levers</div><button class="reset-btn" onclick="resetAll()">↺ Reset to Baseline</button></div>
+      <div id="lc"></div>
+    </div>
+    <div class="imp-panel">
+      <div class="imp-hd"><span>Lever</span><span>RR Change</span><span>₹ Crore</span></div>
+      <div id="ir"></div>
+      <div class="imp-tot"><span class="tl">Total</span><span id="t-pp">—</span><span id="t-cr">—</span></div>
+    </div>
+  </div>
+
+  <div class="rc">
+    <div class="sc-hd">Preset Scenarios</div>
+    <div class="sc" id="sc-baseline" onclick="apply('baseline')">
+      <div class="sc-top"><div class="sc-name">Baseline</div><span class="sc-tag t-bas">Current State</span></div>
+      <div class="sc-desc">No interventions — ABC as of FY2024</div>
+      <div class="sc-m">
+        <div><div class="sc-mv" style="color:var(--red)">3.40%</div><div class="sc-ml">Return Rate</div></div>
+        <div><div class="sc-mv" style="color:var(--ink-3)">₹0 cr</div><div class="sc-ml">Saved</div></div>
+        <div><div class="sc-mv" style="color:var(--red)">✕</div><div class="sc-ml">Target</div></div>
+      </div>
+    </div>
+    <div class="sc" id="sc-s1" onclick="apply('s1')">
+      <div class="sc-top"><div class="sc-name">S1 — Quick Wins</div><span class="sc-tag t-now">90 Days</span></div>
+      <div class="sc-desc">Backhaul 55→75% · Credit SLA 12.5→5 days<br>Zero capex. TMS config + process change.</div>
+      <div class="sc-m">
+        <div><div class="sc-mv" style="color:var(--green)">2.54%</div><div class="sc-ml">Return Rate</div></div>
+        <div><div class="sc-mv" style="color:var(--green)">₹53 cr</div><div class="sc-ml">Saved</div></div>
+        <div><div class="sc-mv" style="color:var(--red)">✕</div><div class="sc-ml">Target</div></div>
+      </div>
+    </div>
+    <div class="sc" id="sc-s2" onclick="apply('s2')">
+      <div class="sc-top"><div class="sc-name">S2 — Monsoon Fix</div><span class="sc-tag t-sea">Seasonal</span></div>
+      <div class="sc-desc">Transit damage 0.57→0.20%<br>Packaging upgrade. Pre-monsoon window.</div>
+      <div class="sc-m">
+        <div><div class="sc-mv" style="color:var(--amber)">2.83%</div><div class="sc-ml">Return Rate</div></div>
+        <div><div class="sc-mv" style="color:var(--amber)">₹35 cr</div><div class="sc-ml">Saved</div></div>
+        <div><div class="sc-mv" style="color:var(--red)">✕</div><div class="sc-ml">Target</div></div>
+      </div>
+    </div>
+    <div class="sc" id="sc-s3" onclick="apply('s3')">
+      <div class="sc-top"><div class="sc-name">S3 — Ops Discipline</div><span class="sc-tag t-pro">Process</span></div>
+      <div class="sc-desc">Rev cycle 23→10d · Override 15→5%<br>DMS policy gates. No capex required.</div>
+      <div class="sc-m">
+        <div><div class="sc-mv" style="color:var(--amber)">2.79%</div><div class="sc-ml">Return Rate</div></div>
+        <div><div class="sc-mv" style="color:var(--amber)">₹37 cr</div><div class="sc-ml">Saved</div></div>
+        <div><div class="sc-mv" style="color:var(--red)">✕</div><div class="sc-ml">Target</div></div>
+      </div>
+    </div>
+    <div class="sc" id="sc-s4" onclick="apply('s4')">
+      <div class="sc-top"><div class="sc-name">S4 — Full Programme</div><span class="sc-tag t-brd">Board Level</span></div>
+      <div class="sc-desc">All 5 levers at target values<br>12–18 month transformation programme.</div>
+      <div class="sc-m">
+        <div><div class="sc-mv" style="color:var(--green)">1.36%</div><div class="sc-ml">Return Rate</div></div>
+        <div><div class="sc-mv" style="color:var(--green)">₹126 cr</div><div class="sc-ml">Saved</div></div>
+        <div><div class="sc-mv" style="color:var(--green)">✓</div><div class="sc-ml">Target</div></div>
+      </div>
+    </div>
+    <div class="verdict miss" id="verdict">
+      <div class="vt" id="vt">Awaiting intervention</div>
+      <div class="vb" id="vb">Adjust the levers to model operational improvements, or select a preset scenario above to load a predefined combination.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const BRR=3.40,CPP=61.5,EBIT=2287,REV=18500;
+const CF={transit:1.5534,backhaul:-0.0226,cycle:0.034,credit:0.0548,override:0.0165};
+const LV=[
+  {id:'transit', name:'Transit Damage %',      desc:'Case §5 — ideal ≤0.20%, current 0.45–0.70%',   c:0.57,t:0.20,mn:0.20,mx:0.57,st:0.01,u:'%',inv:true},
+  {id:'backhaul',name:'Backhaul Utilization %', desc:'Case §5 — ideal ≥75%, current 52–58%',          c:55,  t:75,  mn:55,  mx:75,  st:0.5, u:'%',inv:false},
+  {id:'cycle',   name:'Reverse Cycle Days',     desc:'Case §5&6 — ideal ≤10 days, current 20–26',     c:23,  t:10,  mn:10,  mx:23,  st:0.5, u:'d', inv:true},
+  {id:'credit',  name:'Credit SLA Days',        desc:'Case §5&6 — ideal ≤5 days, current 10–15',      c:12.5,t:5,   mn:5,   mx:12.5,st:0.5, u:'d', inv:true},
+  {id:'override',name:'Allocation Override %',  desc:'Case §5 — ideal ≤5%, current 12–18%',           c:15,  t:5,   mn:5,   mx:15,  st:0.5, u:'%', inv:true},
+];
+const SC={
+  baseline:{transit:0.57,backhaul:55,cycle:23,credit:12.5,override:15},
+  s1:{transit:0.57,backhaul:75,cycle:23,credit:5,override:15},
+  s2:{transit:0.20,backhaul:55,cycle:23,credit:12.5,override:15},
+  s3:{transit:0.57,backhaul:55,cycle:10,credit:12.5,override:5},
+  s4:{transit:0.20,backhaul:75,cycle:10,credit:5,override:5},
+};
+let S={...SC.baseline};
+
+function calc(){
+  let rr=BRR,eff={};
+  LV.forEach(l=>{const e=CF[l.id]*(S[l.id]-l.c);eff[l.id]=e;rr+=e;});
+  const pp=BRR-rr,sv=pp*CPP,bps=sv/REV*10000;
+  return{rr,pp,sv,bps,eff};
+}
+
+function stcls(rr,pp,sv,bps){
+  return{
+    rr:rr<=2.2?'s-good':rr<=2.8?'s-warn':'s-bad',
+    pp:pp>=1.5?'s-good':pp>=0.5?'s-warn':'s-bad',
+    cr:sv>=111?'s-good':sv>=40?'s-warn':'s-bad',
+    bps:bps>=60?'s-good':bps>=28?'s-warn':'s-bad'
+  };
+}
+
+function sk(id,val,sub,sc){
+  const k=document.getElementById('kpi-'+id);
+  const v=document.getElementById('val-'+id);
+  const s=document.getElementById('sub-'+id);
+  k.className='kpi '+sc;
+  v.className='kpi-val '+sc;
+  v.textContent=val;
+  s.textContent=sub;
+  s.className='kpi-sub'+(sc==='s-good'?' s-good':sc==='s-bad'?' s-bad':'');
+}
+
+function ui(){
+  const{rr,pp,sv,bps,eff}=calc();
+  const c=stcls(rr,pp,sv,bps);
+  sk('rr', rr.toFixed(2)+'%',     rr<=2.2?'✓ Target achieved':`Need ${(rr-2.2).toFixed(2)} pp more`, c.rr);
+  sk('pp', pp.toFixed(2)+' pp',   pp>0?`Saving ₹${sv.toFixed(0)} cr`:'Adjust a lever',               c.pp);
+  sk('cr', '₹'+sv.toFixed(0)+' cr',`Proj. EBIT ₹${(EBIT+sv).toFixed(0)} cr`,                         c.cr);
+  sk('bps',bps.toFixed(1)+' bps', bps>=60?'✓ In target range':`Need ${(60-bps).toFixed(1)} more bps`,c.bps);
+  const bp=Math.min(100,rr/4.5*100);
+  const bc=rr<=2.2?'var(--green)':rr<=2.8?'var(--amber)':'var(--red)';
+  document.getElementById('bar-fill').style.cssText=`width:${bp}%;background:${bc}`;
+  document.getElementById('prog-val').textContent=rr.toFixed(2)+'% current';
+  LV.forEach(l=>{
+    const el=document.getElementById('imp-'+l.id);
+    if(!el)return;
+    const s=-eff[l.id]*CPP;
+    el.textContent=s>0.05?`Saving ₹${s.toFixed(1)} cr  ·  ${(-eff[l.id]).toFixed(3)} pp`:'';
+  });
+  const ir=document.getElementById('ir');
+  ir.innerHTML='';
+  let tpp=0,tcr=0;
+  LV.forEach(l=>{
+    const s=-eff[l.id]*CPP,p=-eff[l.id];
+    tpp+=p;tcr+=s;
+    const on=s>0.05;
+    const row=document.createElement('div');
+    row.className='imp-row';
+    row.innerHTML=`<span class="imp-lbl">${l.name}</span><span class="imp-pp ${on?'on':'off'}">${on?'−'+p.toFixed(3)+' pp':'—'}</span><span class="imp-cr ${on?'on':'off'}">${on?'₹'+s.toFixed(1):'—'}</span>`;
+    ir.appendChild(row);
+  });
+  document.getElementById('t-pp').textContent=tpp>0.01?'−'+tpp.toFixed(3)+' pp':'—';
+  document.getElementById('t-cr').textContent=tcr>0.1?'₹'+tcr.toFixed(1):'—';
+  const v=document.getElementById('verdict');
+  const vt=document.getElementById('vt');
+  const vb=document.getElementById('vb');
+  if(rr<=2.2){v.className='verdict hit';vt.textContent='Target achieved';vb.textContent=`Return rate of ${rr.toFixed(2)}% is below the 2.2% threshold. EBIT recapture of ₹${sv.toFixed(0)} crore (${bps.toFixed(1)} bps on revenue of ₹${REV.toLocaleString()} cr).`;}
+  else if(pp>=0.3){v.className='verdict miss';vt.textContent='Improvement in progress';vb.textContent=`Current projection: ${rr.toFixed(2)}% — ${(rr-2.2).toFixed(2)} pp from target. ₹${sv.toFixed(0)} cr recovered. Activate additional levers to close the gap.`;}
+  else{v.className='verdict miss';vt.textContent='Awaiting intervention';vb.textContent='Adjust the levers to model operational improvements, or select a preset scenario above to load a predefined combination.';}
+}
+
+function rl(){
+  const lc=document.getElementById('lc');lc.innerHTML='';
+  LV.forEach(l=>{
+    const p=l.inv?(l.c-S[l.id])/(l.c-l.t):(S[l.id]-l.c)/(l.t-l.c);
+    const pc=Math.max(0,Math.min(1,p));
+    const rc=pc<0.01?'at-c':pc>0.99?'at-t':'mid';
+    const d=document.createElement('div');d.className='lever';
+    d.innerHTML=`<div class="lev-r1"><div class="lev-name">${l.name}</div><div class="lev-rdg ${rc}" id="rdg-${l.id}">${S[l.id].toFixed(l.st<1?1:0)}${l.u}</div></div><div class="lev-meta">${l.desc}</div><input type="range" id="sl-${l.id}" min="${l.mn}" max="${l.mx}" step="${l.st}" value="${S[l.id]}" oninput="os('${l.id}',this.value)"/><div class="sl-ends"><span>${l.inv?'Target: '+l.t+l.u:'Current: '+l.c+l.u}</span><span>${l.inv?'Current: '+l.c+l.u:'Target: '+l.t+l.u}</span></div><div class="lev-impact" id="imp-${l.id}"></div>`;
+    lc.appendChild(d);
+  });
+}
+
+function os(id,val){
+  S[id]=parseFloat(val);
+  const l=LV.find(x=>x.id===id);
+  const p=l.inv?(l.c-S[id])/(l.c-l.t):(S[id]-l.c)/(l.t-l.c);
+  const pc=Math.max(0,Math.min(1,p));
+  const rc=pc<0.01?'at-c':pc>0.99?'at-t':'mid';
+  const rdg=document.getElementById('rdg-'+id);
+  if(rdg){rdg.className='lev-rdg '+rc;rdg.textContent=parseFloat(val).toFixed(l.st<1?1:0)+l.u;}
+  document.querySelectorAll('.sc').forEach(c=>c.classList.remove('active'));
+  ui();
+}
+
+function apply(k){
+  S={...SC[k]};
+  LV.forEach(l=>{
+    const sl=document.getElementById('sl-'+l.id);if(sl)sl.value=S[l.id];
+    const p=l.inv?(l.c-S[l.id])/(l.c-l.t):(S[l.id]-l.c)/(l.t-l.c);
+    const pc=Math.max(0,Math.min(1,p));
+    const rc=pc<0.01?'at-c':pc>0.99?'at-t':'mid';
+    const rdg=document.getElementById('rdg-'+l.id);
+    if(rdg){rdg.className='lev-rdg '+rc;rdg.textContent=S[l.id].toFixed(l.st<1?1:0)+l.u;}
+  });
+  document.querySelectorAll('.sc').forEach(c=>c.classList.remove('active'));
+  document.getElementById('sc-'+k)?.classList.add('active');
+  ui();
+}
+
+function resetAll(){apply('baseline');}
+rl();ui();
+</script>
+
+<!-- FOOTER -->
+<footer style="margin-top:60px;padding:36px 32px 48px;border-top:1px solid var(--border-md);max-width:1140px;margin-left:auto;margin-right:auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:32px">
+    <div>
+      <div style="font-family:var(--fs);font-size:16px;font-weight:600;color:var(--accent);letter-spacing:.5px;margin-bottom:6px">IIM Sirmaur</div>
+      <div style="font-family:var(--fm);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--ink-3)">Made for Supply Chain Management Final Project</div>
+    </div>
+    <div style="display:flex;gap:48px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Takshit Gangwar</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25213</span></div>
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Rohan Kulkarni</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBATTHM25029</span></div>
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Narvekar Nishant Yatin</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25236</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Kanishka Lamba</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25199</span></div>
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Swareena Swaroop</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25212</span></div>
+        <div><span style="font-size:13px;font-weight:600;color:var(--ink);margin-right:10px">Akshita Kothari</span><span style="font-family:var(--fm);font-size:10px;color:var(--ink-3);letter-spacing:1px">MBA25190</span></div>
+      </div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
